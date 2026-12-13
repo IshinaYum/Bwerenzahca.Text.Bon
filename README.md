@@ -24,7 +24,7 @@ dotnet add package Bwerenzahca.Text.Bon
 
 ## C# の使い方
 
-この章のコード例は、リポジトリの `examples/managed-usage` にまとめてあり、そのまま実行できます。
+この章のコード例は、[examples/managed-usage](https://github.com/IshinaYum/Bwerenzahca.Text.Bon/tree/main/examples/managed-usage) にまとめてあり、そのまま実行できます。
 
 ### オブジェクトを読み書きする
 
@@ -244,7 +244,7 @@ try {
 }
 ```
 
-エラーコードの一覧は、リポジトリの `specs/errors.md` にあります。
+エラーコードの一覧は [specs/errors.md](https://github.com/IshinaYum/Bwerenzahca.Text.Bon/blob/main/specs/errors.md) にあります。
 
 ## BON の書き方
 
@@ -265,11 +265,11 @@ try {
 - 文字コードは UTF-8、拡張子は `.bon` です。
 - 整数と小数は区別されます。`@F` のフィールドには `24` ではなく `24.0` と書きます。
 
-詳しい仕様はリポジトリの `specs/main.md`、サンプルデータは `examples/data` にあります。
+詳しい仕様は [specs/main.md](https://github.com/IshinaYum/Bwerenzahca.Text.Bon/blob/main/specs/main.md)、サンプルデータは [examples/data](https://github.com/IshinaYum/Bwerenzahca.Text.Bon/tree/main/examples/data) にあります。
 
 ## C++ 版
 
-C++ 版は NuGet パッケージに含まれません。リポジトリの `Bon.Native/Bon.Native.vcxproj` を Visual Studio でビルドし、次のように利用します。C++20 が必要です。
+C++ 版は NuGet パッケージに含まれません。[リポジトリ](https://github.com/IshinaYum/Bwerenzahca.Text.Bon)の `Bon.Native/Bon.Native.vcxproj` を Visual Studio でビルドし、次のように利用します。C++20 が必要です。
 
 1. `headers` フォルダーをインクルードパスに追加する
 2. `Bon.Native.vcxproj` をプロジェクト参照に追加する（または `Bon.Native.lib` をリンクする）
@@ -305,7 +305,7 @@ int main() {
 }
 ```
 
-このコード例のプロジェクトは `examples/native-usage` にあります。
+このコード例のプロジェクトは [examples/native-usage](https://github.com/IshinaYum/Bwerenzahca.Text.Bon/tree/main/examples/native-usage) にあります。
 
 空欄は `nullptr` になります。文字列は UTF-8 で扱います。オブジェクトとの変換コードを生成する機能は C# 版だけにあります。
 

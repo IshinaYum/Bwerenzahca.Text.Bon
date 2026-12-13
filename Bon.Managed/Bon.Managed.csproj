@@ -25,6 +25,9 @@
     <Description>BON 形式のテキストデータを読み書きするライブラリ。オブジェクトと BON の変換コードを生成するソースジェネレーターを含む。</Description>
     <PackageTags>bon;parser;serializer;source-generator</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/IshinaYum/Bwerenzahca.Text.Bon</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/IshinaYum/Bwerenzahca.Text.Bon.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <IncludeSymbols>true</IncludeSymbols>
