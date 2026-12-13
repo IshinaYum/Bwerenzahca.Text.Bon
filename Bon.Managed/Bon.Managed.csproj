@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Bwerenzahca.Text.Bon</AssemblyName>
+    <RootNamespace>Bwerenzahca.Text.Bon</RootNamespace>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
+    <IsTrimmable>True</IsTrimmable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
+    <IsTrimmable>True</IsTrimmable>
+  </PropertyGroup>
+
+  <!-- NuGet パッケージの情報 -->
+  <PropertyGroup>
+    <PackageId>Bwerenzahca.Text.Bon</PackageId>
+    <Version>0.1.0</Version>
+    <Authors>IshinaYum</Authors>
+    <Description>BON 形式のテキストデータを読み書きするライブラリ。オブジェクトと BON の変換コードを生成するソースジェネレーターを含む。</Description>
+    <PackageTags>bon;parser;serializer;source-generator</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\README.md" Pack="true" PackagePath="\" Visible="false" />
+  </ItemGroup>
+
+  <!-- ソースジェネレーターを先にビルドし、パッケージの analyzers/dotnet/cs に同梱する（本体自身には適用しない） -->
+  <ItemGroup>
+    <ProjectReference Include="..\Bon.Managed.Generator\Bon.Managed.Generator.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="..\Bon.Managed.Generator\bin\$(Configuration)\Bwerenzahca.Text.Bon.Generator.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
+</Project>

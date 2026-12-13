@@ -1,0 +1,17 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="test/test.Managed/test.Managed.csproj" Id="1e82be62-ed3e-47b9-b7a7-91355295c834" />
+  <Project Path="test/test.Managed.Generator/test.Managed.Generator.csproj" />
+  <Project Path="test/test.Native/test.Native.vcxproj" />
+  <Project Path="Bon.Managed/Bon.Managed.csproj" />
+  <Project Path="Bon.Managed.Generator/Bon.Managed.Generator.csproj" />
+  <Project Path="Bon.Native/Bon.Native.vcxproj" Id="aa312de1-770b-4a79-b011-7680da041bad" />
+  <Project Path="examples/managed/Bon.JsonExampleCs.csproj" />
+  <Project Path="examples/managed-usage/Bon.UsageExampleCs.csproj" />
+  <Project Path="examples/native/Bon.JsonExampleCpp.vcxproj" Id="49A2D172-3307-4DBB-9F32-B0C9B614E8D0" />
+  <Project Path="examples/native-usage/Bon.UsageExampleCpp.vcxproj" Id="7c0e5b1a-93d4-4f6b-8a52-1e6d3c9b7f20" />
+</Solution>
