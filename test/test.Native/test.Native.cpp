@@ -55,6 +55,128 @@ namespace testNative
 			number->Release(); schema->Release(); record->Release(); factory->Release();
 		}
 		
+		TEST_METHOD(ComAbiBuildAndWrite)
+		{
+			using namespace Bwerenzahca::Text::Bon::Abi;
+			IBonFactory* factory = nullptr;
+			Assert::AreEqual(S_OK, BonCreateFactory(&factory));
+			IBonBuilder* builder = nullptr;
+			IBonWriter* writer = nullptr;
+			Assert::AreEqual(S_OK, factory->QueryInterface(IID_IBonBuilder, reinterpret_cast<void**>(&builder)));
+			Assert::AreEqual(S_OK, factory->QueryInterface(IID_IBonWriter, reinterpret_cast<void**>(&writer)));
+			// どのインターフェースから取得しても IUnknown は同じ
+			IUnknown* identities[2]{};
+			Assert::AreEqual(S_OK, factory->QueryInterface(IID_IUnknown, reinterpret_cast<void**>(&identities[0])));
+			Assert::AreEqual(S_OK, writer->QueryInterface(IID_IUnknown, reinterpret_cast<void**>(&identities[1])));
+			Assert::IsTrue(identities[0] == identities[1]);
+			identities[0]->Release(); identities[1]->Release();
+			factory->Release(); // 残りの参照だけで使える
+
+			const auto field = [](std::string_view name, FieldKind kind, int32_t type = -1, IBonSchema* nested = nullptr) {
+				return FieldDefinition{ name.data(), name.size(), static_cast<int32_t>(kind), type, nested };
+			};
+			constexpr int32_t I = static_cast<int32_t>(ValueType::Int);
+			constexpr int32_t U = static_cast<int32_t>(ValueType::UInt);
+
+			IBonSchema* inner = nullptr;
+			const FieldDefinition innerFields[] = { field("x", FieldKind::Untyped), field("y", FieldKind::Untyped) };
+			Assert::AreEqual(S_OK, builder->CreateSchema(innerFields, 2, &inner));
+			IBonSchema* schema = nullptr;
+			const FieldDefinition fields[] = {
+				field("id", FieldKind::Scalar, I), field("u", FieldKind::Scalar, U), field("empty", FieldKind::Untyped),
+				field("r", FieldKind::Record, -1, inner), field("rows", FieldKind::RecordArray, -1, inner),
+				field("n", FieldKind::ScalarArray, I), field("last", FieldKind::Untyped) };
+			Assert::AreEqual(S_OK, builder->CreateSchema(fields, 7, &schema));
+
+			IBonValue *integer = nullptr, *max = nullptr, *text = nullptr, *flag = nullptr, *number = nullptr;
+			Assert::AreEqual(S_OK, builder->CreateInt64(-1, &integer));
+			Assert::AreEqual(S_OK, builder->CreateUInt64(UINT64_MAX, &max));
+			Assert::AreEqual(S_OK, builder->CreateString("\xE3\x81\x82", 3, &text));
+			Assert::AreEqual(S_OK, builder->CreateBool(2, &flag));
+			Assert::AreEqual(S_OK, builder->CreateDouble(24, &number));
+			IBonValue *innerRecord = nullptr, *rows = nullptr, *numbers = nullptr, *record = nullptr;
+			IBonValue* const innerValues[] = { flag, number };
+			Assert::AreEqual(S_OK, builder->CreateRecord(inner, innerValues, 2, &innerRecord));
+			Assert::AreEqual(S_OK, builder->CreateRecordArray(inner, &innerRecord, 1, &rows));
+			IBonValue* const elements[] = { integer, nullptr, integer };
+			Assert::AreEqual(S_OK, builder->CreateScalarArray(I, elements, 3, &numbers));
+			IBonValue* const values[] = { integer, max, nullptr, innerRecord, rows, numbers };
+			Assert::AreEqual(S_OK, builder->CreateRecord(schema, values, 6, &record));
+
+			const auto write = [&](IBonValue* value, const WriterOptions* options) {
+				uint64_t length = 0;
+				Assert::AreEqual(HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER), writer->Write(value, options, nullptr, 0, &length));
+				std::string result(static_cast<size_t>(length), '\0');
+				Assert::AreEqual(S_OK, writer->Write(value, options, result.data(), result.size(), &length));
+				return result;
+			};
+			const auto compact = write(record, nullptr);
+			Assert::AreEqual(std::string("<id@I,u@U,empty,r<x,y>,rows[x,y],n[@I],last>"
+				"{-1,18446744073709551615,,{t,24.0},[{t,24.0}],[{-1}{}{-1}]}"), compact);
+
+			// 整形設定は C++ API と同じ結果になる
+			Bwerenzahca::Text::Bon::BonWriterOptions nativeOptions;
+			nativeOptions.indented = true;
+			nativeOptions.indentText = "  ";
+			nativeOptions.newLine = "\r\n";
+			const WriterOptions options{ 1, 1, "  ", 2 };
+			const auto expected = Bwerenzahca::Text::Bon::BonWriter::Write(
+				*Bwerenzahca::Text::Bon::BonParser::Parse(compact), nativeOptions);
+			Assert::AreEqual(expected, write(record, &options));
+
+			// UTF-8 のパスに書き、不正な値では既存のファイルに触れない
+			const auto path = std::filesystem::temp_directory_path() / L"bon-com-\u3042.bon";
+			const auto utf8Path = path.u8string();
+			const auto* pathText = reinterpret_cast<const char*>(utf8Path.c_str());
+			Assert::AreEqual(S_OK, writer->WriteFile(record, &options, pathText, utf8Path.size()));
+			Assert::AreEqual(E_INVALIDARG, writer->WriteFile(integer, nullptr, pathText, utf8Path.size()));
+			std::ifstream file(path, std::ios::binary);
+			std::string written((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+			file.close();
+			std::filesystem::remove(path);
+			Assert::AreEqual(expected, written);
+			const auto missing = (std::filesystem::temp_directory_path() / "no-such-dir-bon" / "x.bon").u8string();
+			Assert::AreEqual(HRESULT_FROM_WIN32(ERROR_PATH_NOT_FOUND),
+				writer->WriteFile(record, nullptr, reinterpret_cast<const char*>(missing.c_str()), missing.size()));
+			Assert::AreEqual(E_INVALIDARG, writer->WriteFile(record, nullptr, "\xFF", 1));
+
+			// 不正な入力では出力が nullptr になる
+			IBonValue* bad = integer;
+			Assert::AreEqual(E_INVALIDARG, builder->CreateRecord(schema, &text, 1, &bad));
+			Assert::IsNull(bad);
+			Assert::AreEqual(E_INVALIDARG, builder->CreateRecordArray(inner, &record, 1, &bad));
+			Assert::AreEqual(E_INVALIDARG, builder->CreateRecordArray(inner, &integer, 1, &bad));
+			Assert::AreEqual(E_INVALIDARG, builder->CreateRecordArray(inner, elements + 1, 1, &bad));
+			Assert::AreEqual(E_INVALIDARG, builder->CreateScalarArray(I, &text, 1, &bad));
+			Assert::AreEqual(E_INVALIDARG, builder->CreateScalarArray(-1, &record, 1, &bad));
+			Assert::AreEqual(E_INVALIDARG, builder->CreateScalarArray(5, nullptr, 0, &bad));
+			Assert::AreEqual(E_POINTER, builder->CreateRecord(schema, nullptr, 1, &bad));
+			Assert::AreEqual(E_POINTER, builder->CreateString(nullptr, 1, &bad));
+			Assert::AreEqual(E_POINTER, builder->CreateInt64(1, nullptr));
+			IBonSchema* badSchema = nullptr;
+			Assert::AreEqual(E_INVALIDARG, builder->CreateSchema(nullptr, 0, &badSchema));
+			for (const auto& definition : { field("a b", FieldKind::Untyped), field("a", FieldKind::Untyped, I),
+				field("a", FieldKind::Scalar), field("a", FieldKind::Scalar, 5), field("a", FieldKind::Record),
+				field("a", FieldKind::Untyped, -1, inner), field("a", static_cast<FieldKind>(9)) }) {
+				Assert::AreEqual(E_INVALIDARG, builder->CreateSchema(&definition, 1, &badSchema));
+				Assert::IsNull(badSchema);
+			}
+			uint64_t length = 0;
+			const WriterOptions badIndent{ 1, 0, "x", 1 };
+			Assert::AreEqual(E_INVALIDARG, writer->Write(record, &badIndent, nullptr, 0, &length));
+			IBonValue *nan = nullptr, *nanRecord = nullptr;
+			Assert::AreEqual(S_OK, builder->CreateDouble(std::numeric_limits<double>::quiet_NaN(), &nan));
+			Assert::AreEqual(S_OK, builder->CreateRecord(inner, &nan, 1, &nanRecord));
+			Assert::AreEqual(E_INVALIDARG, writer->Write(nanRecord, nullptr, nullptr, 0, &length));
+
+			// 子を解放しても親の値は残る
+			for (IUnknown* item : std::initializer_list<IUnknown*>{ nan, nanRecord, integer, max, text, flag, number,
+				innerRecord, rows, numbers, inner, schema }) item->Release();
+			Assert::AreEqual(compact, write(record, nullptr));
+			record->Release(); builder->Release();
+			Assert::AreEqual(ULONG(0), writer->Release());
+		}
+
 		TEST_METHOD(TestMethod1)
 		{
 			using namespace Bwerenzahca::Text::Bon;
