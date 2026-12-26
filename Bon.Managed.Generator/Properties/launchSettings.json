@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Bon.Managed.Generator": {
+      "commandName": "Project"
+    },
+    "プロファイル 1": {
+      "commandName": "DebugRoslynComponent"
+    }
+  }
+}

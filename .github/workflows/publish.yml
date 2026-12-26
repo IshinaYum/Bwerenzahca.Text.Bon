@@ -1,0 +1,40 @@
+name: Publish to NuGet
+
+# v* タグのプッシュ、または Actions 画面からの手動実行で nuget.org に公開する。
+# 公開されるバージョンは Bon.Managed.csproj の <Version>。
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    permissions:
+      id-token: write   # nuget.org の一時 API キーの取得に必要（Trusted Publishing）
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test test/test.Managed/test.Managed.csproj
+      - name: Test generator
+        run: dotnet test test/test.Managed.Generator/test.Managed.Generator.csproj
+
+      - name: Pack
+        run: dotnet pack Bon.Managed/Bon.Managed.csproj -c Release -o artifacts
+
+      # 一時キーの有効期限は1時間なので、公開の直前に取得する
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # 同じフォルダーの .snupkg も一緒に送信される
+      - name: NuGet push
+        shell: bash
+        run: dotnet nuget push artifacts/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json
